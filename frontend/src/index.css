@@ -1,0 +1,92 @@
+@import "@fontsource-variable/inter";
+@import "tailwindcss";
+
+/* The brand color is used only for actions and active states; the rest of the UI is neutral. */
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --color-brand: #9b1c2e;
+  --color-brand-dark: #7d1625;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  /* Inter alternates: plain "1" and open digits. */
+  font-feature-settings: "cv11", "ss01";
+}
+
+body {
+  @apply bg-zinc-50 text-sm text-zinc-900;
+}
+
+/* Tailwind v4 keeps the browser's default cursor on buttons: show what is clickable or disabled. */
+@layer base {
+  button,
+  [role="button"],
+  select,
+  summary,
+  label:has(> input[type="checkbox"]),
+  input[type="checkbox"],
+  input[type="radio"] {
+    cursor: pointer;
+  }
+
+  :disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  /* Busy, not forbidden. */
+  [aria-busy="true"] {
+    cursor: progress;
+  }
+}
+
+.tooltip {
+  animation: tooltip-in 120ms ease-out;
+}
+
+@keyframes tooltip-in {
+  from {
+    opacity: 0;
+  }
+}
+
+dialog::backdrop {
+  background: rgb(9 9 11 / 0.4);
+}
+
+dialog[open] {
+  animation: modal-in 140ms ease-out;
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.99);
+  }
+}
+
+/* Indeterminate loading bar. */
+.indeterminate-bar {
+  animation: indeterminate-slide 1.1s ease-in-out infinite;
+}
+
+@keyframes indeterminate-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog[open],
+  .tooltip {
+    animation: none;
+  }
+  .indeterminate-bar {
+    animation-duration: 3s;
+  }
+}
