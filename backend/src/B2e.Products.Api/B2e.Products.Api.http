@@ -1,0 +1,31 @@
+@api = http://localhost:5080
+
+### Login (the response sets the session cookie, sent automatically on the next requests)
+POST {{api}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "admin", "password": "Admin@123" }
+
+### List (page 1, 5 per page, name desc, search)
+GET {{api}}/api/products?page=1&pageSize=5&sort=desc&search=caneca
+
+### Create
+POST {{api}}/api/products
+Content-Type: application/json
+
+{ "name": "Caneca térmica", "price": 79.90 }
+
+### Update (use the "version" returned by the GET)
+PUT {{api}}/api/products/1
+Content-Type: application/json
+
+{ "name": "Teclado mecânico RGB", "price": 399.90, "version": "AAAAAAAAB9E=" }
+
+### Delete
+DELETE {{api}}/api/products/1
+
+### Export Excel
+GET {{api}}/api/products/export
+
+### Logout
+POST {{api}}/api/auth/logout
