@@ -1,0 +1,76 @@
+# Whole stack:  docker compose up -d --build
+#   Web:       http://localhost:5173   (admin / Admin@123)
+#   API:       http://localhost:5080   (Swagger at /swagger, health checks at /health/live and /health/ready)
+#   Database:  localhost,1433
+#
+# For local development (dotnet run + pnpm dev), start only the database:
+#   docker compose up -d sqlserver db-init
+#
+# Passwords below belong to the local environment only.
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: b2e-sqlserver
+    platform: linux/amd64        # amd64 image; runs through Rosetta on Apple Silicon
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "B2e@Local123"
+      MSSQL_PID: "Developer"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'B2e@Local123' -C -Q 'SELECT 1' || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  # Runs database/01 to 05 and exits.
+  db-init:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    platform: linux/amd64
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    environment:
+      SERVER: sqlserver
+      SA_PASSWORD: "B2e@Local123"
+    volumes:
+      - ./database:/scripts:ro
+    entrypoint: ["/bin/bash", "/scripts/run-scripts.sh"]
+    restart: "no"
+
+  api:
+    build: ./backend
+    container_name: b2e-api
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=B2eProdutos;User Id=b2e_api;Password=B2e@Api123;TrustServerCertificate=True"
+      Cors__Origins__0: "http://localhost:5173"
+      Jwt__Key: "b2e-local-docker-key-change-in-production-2026"
+      Swagger__Enabled: "true"
+    ports:
+      - "5080:8080"
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: "http://localhost:5080"
+    container_name: b2e-web
+    environment:
+      API_ORIGIN: "http://localhost:5080" # allowed in the Content-Security-Policy
+    depends_on:
+      - api
+    ports:
+      - "5173:80"
+    restart: unless-stopped
+
+volumes:
+  sqlserver-data:

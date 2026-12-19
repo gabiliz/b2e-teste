@@ -1,0 +1,11 @@
+# Included in every location: add_header inside a location replaces the server-level ones.
+# ${API_ORIGIN} is filled in when the container starts (nginx image templates).
+#
+# CSP: scripts only from this origin (blocks injected scripts, the main XSS risk); API calls only to
+# this origin and the API; no plugins, no framing. 'unsafe-inline' for styles is needed by the toast
+# library, which injects a <style> tag, and does not allow running scripts.
+add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' ${API_ORIGIN}; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+add_header X-Content-Type-Options "nosniff" always;
+add_header X-Frame-Options "DENY" always;
+add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()" always;
