@@ -50,7 +50,19 @@ flowchart LR
 |---|---|
 | `admin` | `Admin@123` |
 
-Criado por [`database/04_insert_user.sql`](database/04_insert_user.sql). Todas as senhas deste repositório são de desenvolvimento local.
+Criado por [`database/04_insert_user.sql`](database/04_insert_user.sql).
+
+### Sobre as senhas no repositório
+
+Todas as senhas versionadas são de **desenvolvimento local** e existem só para o projeto rodar com um comando:
+
+| Senha | Onde | Para quê |
+|---|---|---|
+| `Admin@123` | `04_insert_user.sql` (no banco fica só o hash BCrypt) | Usuário de teste da tela de login |
+| `B2e@Api123` | `03_create_login_api.sql`, `appsettings.json`, `docker-compose.yml` | Login `b2e_api` que a API usa no SQL Server |
+| `B2e@Local123` | `docker-compose.yml` | Usuário `sa` do SQL Server no Docker |
+
+O SQL Server do Docker só aceita conexões da própria máquina (`127.0.0.1:1433`). Em produção, a string de conexão e a chave do JWT viriam de variáveis de ambiente ou de um cofre de segredos (Azure Key Vault, AWS Secrets Manager), nunca do repositório.
 
 ## Como rodar
 
