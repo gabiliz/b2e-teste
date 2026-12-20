@@ -66,9 +66,18 @@ O SQL Server do Docker só aceita conexões da própria máquina (`127.0.0.1:143
 
 ## Como rodar
 
+### Baixar o código
+
+```bash
+git clone https://github.com/gabiliz/b2e-teste.git
+cd b2e-teste
+```
+
+Todos os comandos abaixo partem dessa pasta.
+
 ### Opção 1: tudo no Docker (um comando)
 
-Pré-requisito: Docker (Docker Desktop, OrbStack ou similar).
+Pré-requisito: Docker (Docker Desktop, OrbStack ou similar) com pelo menos 2 GB de memória livres para o SQL Server. Em Mac com Apple Silicon no Docker Desktop, deixe ligada a opção *Use Rosetta for x86_64/amd64 emulation* (Settings → General).
 
 ```bash
 docker compose up -d --build
@@ -84,9 +93,28 @@ Na primeira vez leva alguns minutos (baixa a imagem do SQL Server e compila a AP
 
 O serviço `db-init` roda os scripts 01 a 05 sozinho: cria o banco, as tabelas, o login da API, o usuário de teste e 12 produtos de exemplo. Os scripts podem rodar de novo sem duplicar nada.
 
+Para conferir se subiu, `docker compose ps` deve mostrar `b2e-sqlserver`, `b2e-api` e `b2e-web` rodando, e http://localhost:5080/health/ready deve responder `Healthy`. Depois é só abrir http://localhost:5173 e entrar com `admin` / `Admin@123`.
+
+Para parar:
+
+```bash
+docker compose down
+```
+
+Para parar e apagar o banco (a próxima subida recria tudo do zero):
+
+```bash
+docker compose down -v
+```
+
 ### Opção 2: API e front na máquina, banco no Docker
 
-Pré-requisitos: [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0), Node 20.19+ ou 22.12+ e pnpm (`corepack enable`), Docker para o SQL Server.
+Pré-requisitos:
+
+- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) (confira com `dotnet --version`)
+- [Node](https://nodejs.org) 20.19+ ou 22.12+ (confira com `node --version`)
+- pnpm: com o Node instalado, rode `corepack enable` e a versão certa (a do `package.json`) é usada sozinha
+- Docker, para o SQL Server
 
 1. Banco (só ele e os scripts):
 
@@ -199,7 +227,16 @@ Os erros seguem o padrão ProblemDetails (RFC 7807) com mensagens em português.
 | `dotnet test` | `backend` | Testes de unidade e de integração da API. Os de integração sobem um SQL Server descartável com Testcontainers, então o Docker precisa estar rodando |
 | `pnpm test` | `frontend` | Testes de componentes (Vitest + Testing Library) |
 | `pnpm lint` | `frontend` | Lint e formatação (Biome) |
-| `pnpm test:e2e` | `frontend` | Ponta a ponta e acessibilidade (Playwright + axe), com a aplicação rodando em http://localhost:5173 |
+| `pnpm test:e2e` | `frontend` | Ponta a ponta e acessibilidade (Playwright + axe) |
+
+Antes do primeiro `pnpm test:e2e`, instale o navegador do Playwright:
+
+```bash
+cd frontend
+pnpm exec playwright install chromium
+```
+
+Os testes ponta a ponta precisam do banco e da API rodando (opção 1 ou 2). Se não houver nada em http://localhost:5173, o Playwright sobe o front sozinho com `pnpm dev`.
 
 A CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) roda tudo isso a cada push, incluindo o Playwright contra o projeto inteiro subido com `docker compose`.
 
@@ -234,4 +271,6 @@ A CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) roda tudo isso a c
 - **"Muitas tentativas de login".** O login aceita 5 tentativas por minuto por IP. Espere um minuto.
 - **O login funciona, mas a lista dá 401.** Acesse o front por `http://localhost:5173`, não por `127.0.0.1`: o cookie de sessão é do domínio `localhost`.
 - **`dotnet test` falha ao iniciar os testes de integração.** O Docker precisa estar rodando.
+- **O `b2e-sqlserver` não sobe: porta 1433 em uso.** Já existe um SQL Server instalado na máquina. No `docker-compose.yml`, troque `127.0.0.1:1433:1433` por `127.0.0.1:1434:1433`. Na opção 2, use também `Server=localhost,1434` na string de conexão do `appsettings.json`.
+- **Portas 5080 ou 5173 em uso.** Outro programa (ou a outra opção de execução) está usando a porta. Pare o que estiver nela: a URL da API e a origem do front estão amarradas a essas portas no CORS, na CSP e no `VITE_API_URL`.
 - **Primeira subida do SQL Server lenta em Mac com Apple Silicon.** A imagem é amd64 e roda via Rosetta; o `db-init` espera o banco ficar saudável antes de rodar os scripts.
